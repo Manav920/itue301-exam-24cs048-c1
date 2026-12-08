@@ -39,6 +39,8 @@ npm run dev               # development (nodemon), or: npm start
 
 Health check: `GET http://localhost:5000/api/health`
 
+Run the middleware tests (Node's built-in test runner): `npm test`
+
 ### Frontend
 
 ```bash
@@ -67,7 +69,29 @@ The main bundle did not get smaller (+1.74 kB) because DoctorPanel is currently 
 placeholder (228 bytes), which is less than the extra code needed to load a chunk on demand
 (`lazy()` + dynamic `import()`). The benefit grows as the doctor-only page gets bigger.
 
-### Screenshots (to be captured)
+### Task 2 screenshots (to be captured)
 
 - [ ] `screenshots/task2-build-doctorpanel-chunk.png` – `npm run build` output showing the separate `DoctorPanel-*.js` chunk
 - [ ] `screenshots/task2-network-slow3g.png` – DevTools Network tab (Slow 3G) showing the `DoctorPanel-*.js` chunk downloading only when `/doctor` is opened
+
+## Task 3 – Express middleware pipeline
+
+All middleware lives in `backend/src/middleware/`. Order in `backend/src/server.js`:
+
+| # | Middleware | Scope | Purpose |
+|---|---|---|---|
+| 1 | `requestLogger` | global | Logs `[METHOD] [PATH] [STATUS] [RESPONSE-TIME ms]` on `res.on('finish')` |
+| 2 | `cors()` | global | Allows the React app (another port) to call the API |
+| 3 | `express.json()` | global | Parses JSON bodies into `req.body` |
+| – | `authGuard` | per route | Verifies `Authorization: Bearer <JWT>`, sets `req.user = { id, role }`, else **401** |
+| – | `authorize(...roles)` | per route, after `authGuard` | Allows only the listed roles, else **403** |
+| – | `validateAppointment` | `POST /appointments` | Checks `doctorId` (ObjectId), `date` (valid, not past), `timeSlot`, `visitType` before any DB call, else **400** |
+| 4 | `notFound` | after all routes | Unknown route → **404** |
+| 5 | `errorHandler` | registered last | Returns `{ success: false, message }`; never sends stack traces |
+
+Example log output:
+
+```
+[GET] [/api/health] [200] [6.64 ms]
+[GET] [/api/v1/nothing] [404] [1.05 ms]
+```
