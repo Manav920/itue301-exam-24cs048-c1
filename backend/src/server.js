@@ -5,6 +5,7 @@ require("dotenv").config();
 
 const app = require("./app");
 const connectDB = require("./config/db");
+const { registerReminderListener } = require("./listeners/reminderListener");
 
 const PORT = process.env.PORT || 5000;
 
@@ -16,6 +17,7 @@ if (!process.env.JWT_SECRET) {
 async function startServer() {
   try {
     await connectDB();
+    registerReminderListener();
     app.listen(PORT, () => {
       console.log(`MediSlot API listening on http://localhost:${PORT}`);
     });

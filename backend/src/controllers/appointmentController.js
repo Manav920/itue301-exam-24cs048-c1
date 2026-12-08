@@ -1,6 +1,7 @@
 const Appointment = require("../models/Appointment");
 const Doctor = require("../models/Doctor");
 const User = require("../models/User");
+const appointmentEvents = require("../events/appointmentEvents");
 const {
   calculateFee,
   generateAppointmentNo,
@@ -56,6 +57,18 @@ async function createAppointment(req, res) {
   });
 
   await appointment.populate("doctorId", DOCTOR_FIELDS);
+
+  // Fire-and-forget background reminder; never await or let listener errors fail the response.
+  try {
+    appointmentEvents.emit("appointment-booked", {
+      appointmentNo: appointment.appointmentNo,
+      doctorName: doctor.name,
+      date: appointment.date,
+      timeSlot: appointment.timeSlot,
+    });
+  } catch (err) {
+    console.error(`[REMINDER] emit error - ${err.message}`);
+  }
 
   res.status(201).json({
     success: true,
