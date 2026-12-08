@@ -1,0 +1,21 @@
+
+> frontend@0.0.0 build
+> vite build
+
+vite v8.4.2 building client environment for production...
+transforming...
+✓ 42 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                        0.45 kB │ gzip:  0.29 kB
+dist/assets/index-BjcS0GRc.css         3.31 kB │ gzip:  1.06 kB
+dist/assets/DoctorPanel-B6lt36y9.js    0.22 kB │ gzip:  0.17 kB
+dist/assets/index-CMaCjb_Q.js        268.55 kB │ gzip: 85.46 kB
+
+✓ built in 557ms
+--- exact bytes ---
+228 dist/assets/DoctorPanel-B6lt36y9.js
+268556 dist/assets/index-CMaCjb_Q.js
+'Doctor tools will be added here' in main bundle (after): 0
+'Doctor tools will be added here' in DoctorPanel chunk: 1
+Suspense fallback text in main bundle: 1
