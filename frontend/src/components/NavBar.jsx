@@ -5,9 +5,10 @@ import "./NavBar.css";
 
 // Navigation links and the roles that may see each one.
 const navLinks = [
-  { path: "/book", label: "Book Appointment", roles: ["patient", "admin"] },
-  { path: "/my-appointments", label: "My Appointments", roles: ["patient", "admin"] },
-  { path: "/doctor", label: "Doctor Panel", roles: ["doctor"] },
+  { path: "/book", label: "Book Appointment", roles: ["patient"] },
+  { path: "/my-appointments", label: "My Appointments", roles: ["patient"] },
+  { path: "/doctor", label: "Doctor Dashboard", roles: ["doctor"] },
+  { path: "/admin", label: "Admin Dashboard", roles: ["admin"] },
 ];
 
 // Reusable top navigation bar.

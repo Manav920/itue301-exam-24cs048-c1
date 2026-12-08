@@ -37,3 +37,12 @@ body {
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   gap: 16px;
 }
+
+/* Banner that marks temporary sample data / placeholder sections */
+.sample-data-notice {
+  padding: 10px 14px;
+  border: 2px dashed #f59e0b;
+  border-radius: 8px;
+  background-color: #fffbeb;
+  color: #78350f;
+}

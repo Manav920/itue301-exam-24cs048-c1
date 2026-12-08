@@ -1,4 +1,11 @@
-// The first page a user should see after logging in, based on their role.
+// The home page for each role (used after login and for redirects).
+const HOME_PATHS = {
+  patient: "/book",
+  doctor: "/doctor",
+  admin: "/admin",
+};
+
+// Unknown or missing role -> login page.
 export function getHomePath(role) {
-  return role === "doctor" ? "/doctor" : "/book";
+  return HOME_PATHS[role] || "/";
 }

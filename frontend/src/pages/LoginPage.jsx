@@ -1,4 +1,4 @@
-import { useNavigate, useLocation } from "react-router-dom";
+import { Navigate, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { getHomePath } from "../utils/getHomePath";
 
@@ -12,17 +12,24 @@ const TEMP_TOKEN = "temporary-frontend-only-token";
 const TEMP_USERS = [
   { name: "Test Patient", email: "patient@test.local", role: "patient" },
   { name: "Test Doctor", email: "doctor@test.local", role: "doctor" },
+  { name: "Test Admin", email: "admin@test.local", role: "admin" },
 ];
 
 function LoginPage() {
-  const { login } = useAuth();
+  const { token, role, login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+
+  // Already logged in: go straight to this role's home page.
+  if (token) {
+    return <Navigate to={getHomePath(role)} replace />;
+  }
 
   function handleTempLogin(user) {
     login(user, TEMP_TOKEN);
     // Go to the page the user tried to open (saved by ProtectedRoute),
-    // otherwise to the home page for their role.
+    // otherwise to the home page for their role. If that page is not allowed
+    // for this role, ProtectedRoute redirects again.
     const redirectTo = location.state?.from || getHomePath(user.role);
     navigate(redirectTo, { replace: true });
   }
