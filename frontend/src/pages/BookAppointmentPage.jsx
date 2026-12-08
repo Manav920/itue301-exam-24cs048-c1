@@ -47,7 +47,14 @@ function BookAppointmentPage() {
 
   return (
     <section>
-      <h2>Book Appointment</h2>
+      <div className="page-header">
+        <div>
+          <h2>Book Appointment</h2>
+          <p className="page-subtitle">
+            Choose an available doctor, date, time slot, and visit type.
+          </p>
+        </div>
+      </div>
 
       <form className="booking-form" onSubmit={handleSubmit}>
         <label>

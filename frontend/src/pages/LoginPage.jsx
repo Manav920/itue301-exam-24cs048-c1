@@ -35,22 +35,32 @@ function LoginPage() {
   }
 
   return (
-    <main className="container">
-      <h1>MediSlot</h1>
-      <h2>Login</h2>
-      <p>Login form will be added here.</p>
-
-      <section className="temp-login">
-        <p>
-          <strong>Temporary test login (frontend only)</strong> – no backend
-          check yet.
+    <main className="login-wrapper">
+      <div className="login-card">
+        <h1>MediSlot</h1>
+        <h2>Clinic Appointment Portal</h2>
+        <p className="page-subtitle">
+          Sign in to manage appointments, consultations, and clinic schedules.
         </p>
-        {TEMP_USERS.map((user) => (
-          <button key={user.role} onClick={() => handleTempLogin(user)}>
-            Log in as {user.role}
-          </button>
-        ))}
-      </section>
+
+        <section className="temp-login">
+          <p>
+            <strong>Temporary test login (frontend only)</strong> – no backend
+            check yet. Real login form will connect in Task 5.
+          </p>
+          <div className="temp-login-actions">
+            {TEMP_USERS.map((user) => (
+              <button
+                key={user.role}
+                className="btn-primary"
+                onClick={() => handleTempLogin(user)}
+              >
+                Log in as {user.role}
+              </button>
+            ))}
+          </div>
+        </section>
+      </div>
     </main>
   );
 }

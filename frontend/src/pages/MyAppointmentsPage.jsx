@@ -19,12 +19,34 @@ function MyAppointmentsPage() {
     );
   }
 
+  const activeCount = appointments.filter((a) =>
+    ["booked", "checked-in", "in-consultation"].includes(a.status)
+  ).length;
+
   return (
     <section>
-      <h2>My Appointments</h2>
+      <div className="page-header">
+        <div>
+          <h2>My Appointments</h2>
+          <p className="page-subtitle">
+            View your scheduled visits, consultation details, and cancel upcoming bookings.
+          </p>
+        </div>
+      </div>
+
+      <div className="stats-grid">
+        <div className="stat-card">
+          <div className="stat-label">Total Appointments</div>
+          <div className="stat-value">{appointments.length}</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-label">Active / Upcoming</div>
+          <div className="stat-value">{activeCount}</div>
+        </div>
+      </div>
 
       {appointments.length === 0 ? (
-        <p>You have no appointments yet.</p>
+        <div className="state-box">You have no appointments yet.</div>
       ) : (
         <div className="appointment-list">
           {appointments.map((appointment) => (

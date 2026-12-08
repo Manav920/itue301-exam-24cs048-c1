@@ -7,13 +7,48 @@ import "./AdminPanel.css";
 
 // Admin dashboard: read-only overview of users, doctors and appointments.
 function AdminPanel() {
+  const availableDoctors = TEMP_DOCTORS.filter((d) => d.isAvailable).length;
+  const completedAppointments = TEMP_APPOINTMENTS.filter(
+    (a) => a.status === "completed"
+  ).length;
+
   return (
     <section className="admin-panel">
-      <h2>Admin Dashboard</h2>
+      <div className="page-header">
+        <div>
+          <h2>Admin Dashboard</h2>
+          <p className="page-subtitle">
+            Clinic-wide overview of registered users, doctors, and appointments.
+          </p>
+        </div>
+      </div>
+
       <SampleDataNotice>
-        No admin API exists yet. These tables show temporary sample data until
-        admin endpoints are added to the backend.
+        Pending backend APIs: no admin endpoints exist yet for listing users or
+        all appointments (<code>GET /api/v1/doctors</code> exists and will
+        connect in Task 5). Displaying temporary sample data.
       </SampleDataNotice>
+
+      <div className="stats-grid">
+        <div className="stat-card">
+          <div className="stat-label">Registered Users</div>
+          <div className="stat-value">{TEMP_USERS.length}</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-label">Doctors Available</div>
+          <div className="stat-value">
+            {availableDoctors} / {TEMP_DOCTORS.length}
+          </div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-label">Total Appointments</div>
+          <div className="stat-value">{TEMP_APPOINTMENTS.length}</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-label">Completed Visits</div>
+          <div className="stat-value">{completedAppointments}</div>
+        </div>
+      </div>
 
       <h3>Registered users ({TEMP_USERS.length})</h3>
       <div className="table-wrapper">
