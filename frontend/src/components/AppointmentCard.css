@@ -41,8 +41,15 @@
 }
 
 .doctor-name {
-  margin: 12px 0 8px;
+  margin: 12px 0 4px;
   font-size: 1.1rem;
+}
+
+.doctor-specialization {
+  margin: 0 0 10px;
+  font-size: 0.85rem;
+  color: #0f766e;
+  font-weight: 500;
 }
 
 .appointment-details {

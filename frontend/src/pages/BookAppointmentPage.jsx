@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { TIME_SLOTS, VISIT_TYPES } from "../constants";
 import { calculateFee } from "../utils/calculateFee";
-// TEMPORARY: replaced by GET /api/v1/doctors in Task 2.
-import { TEMP_DOCTORS } from "../data/tempSampleData";
+import { fetchDoctors } from "../services/doctorService";
+import { bookAppointment } from "../services/appointmentService";
+import { getApiErrorMessage } from "../services/api";
 import "./BookAppointmentPage.css";
 
 // Today's date as YYYY-MM-DD (used to block past dates in the date picker).
@@ -14,35 +15,62 @@ function getTodayString() {
 }
 
 function BookAppointmentPage() {
-  // Controlled inputs: each field's value lives in React state.
+  const [doctors, setDoctors] = useState([]);
+  const [loadingDoctors, setLoadingDoctors] = useState(true);
+  const [loadError, setLoadError] = useState("");
+
   const [doctorId, setDoctorId] = useState("");
   const [date, setDate] = useState("");
   const [timeSlot, setTimeSlot] = useState("");
   const [visitType, setVisitType] = useState("in-person");
-  const [message, setMessage] = useState("");
 
-  const doctors = TEMP_DOCTORS;
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
+  const [bookedResult, setBookedResult] = useState(null);
 
-  // Derived values: calculated during every render, NOT stored in state.
-  // When doctorId or visitType changes, React re-renders and the fee updates.
+  async function loadDoctors() {
+    setLoadingDoctors(true);
+    setLoadError("");
+    try {
+      const res = await fetchDoctors();
+      setDoctors(res.data || []);
+    } catch (err) {
+      setLoadError(getApiErrorMessage(err, "Failed to load doctors."));
+    } finally {
+      setLoadingDoctors(false);
+    }
+  }
+
+  useEffect(() => {
+    loadDoctors();
+  }, []);
+
   const selectedDoctor = doctors.find((doctor) => doctor._id === doctorId);
-  const payableFee = selectedDoctor
+  const estimatedFee = selectedDoctor
     ? calculateFee(selectedDoctor.consultationFee, visitType)
     : 0;
 
-  function handleSubmit(event) {
-    event.preventDefault(); // stop the browser from reloading the page
+  async function handleSubmit(event) {
+    event.preventDefault();
+    setSubmitError("");
+    setBookedResult(null);
 
     if (!doctorId || !date || !timeSlot) {
-      setMessage("Please select a doctor, date and time slot.");
+      setSubmitError("Please select a doctor, date, and time slot.");
       return;
     }
 
-    // TEMPORARY: the real POST /api/v1/appointments call is added in Task 2.
-    setMessage(
-      `Form is valid: ${selectedDoctor.name}, ${date} at ${timeSlot} (${visitType}), ₹${payableFee}. ` +
-        "Booking will be sent to the server once the API is connected."
-    );
+    setSubmitting(true);
+    try {
+      const res = await bookAppointment({ doctorId, date, timeSlot, visitType });
+      // Use the backend response as the authoritative source for appointmentNo & fee.
+      setBookedResult(res.data);
+      setTimeSlot("");
+    } catch (err) {
+      setSubmitError(getApiErrorMessage(err, "Could not book appointment."));
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -56,68 +84,95 @@ function BookAppointmentPage() {
         </div>
       </div>
 
-      <form className="booking-form" onSubmit={handleSubmit}>
-        <label>
-          Doctor
-          <select value={doctorId} onChange={(e) => setDoctorId(e.target.value)}>
-            <option value="">-- Select a doctor --</option>
-            {doctors.map((doctor) => (
-              <option key={doctor._id} value={doctor._id} disabled={!doctor.isAvailable}>
-                {doctor.name} ({doctor.specialization}) – ₹{doctor.consultationFee}
-                {!doctor.isAvailable && " – unavailable"}
-              </option>
+      {loadingDoctors ? (
+        <div className="state-box">Loading available doctors…</div>
+      ) : loadError ? (
+        <div className="state-box error">
+          <p>{loadError}</p>
+          <button type="button" className="btn-secondary" onClick={loadDoctors}>
+            Retry
+          </button>
+        </div>
+      ) : doctors.length === 0 ? (
+        <div className="state-box">No doctors are currently listed.</div>
+      ) : (
+        <form className="booking-form" onSubmit={handleSubmit}>
+          <label>
+            Doctor
+            <select value={doctorId} onChange={(e) => setDoctorId(e.target.value)}>
+              <option value="">-- Select a doctor --</option>
+              {doctors.map((doctor) => (
+                <option
+                  key={doctor._id}
+                  value={doctor._id}
+                  disabled={!doctor.isAvailable}
+                >
+                  {doctor.name} ({doctor.specialization}) – ₹{doctor.consultationFee}
+                  {!doctor.isAvailable ? " – Unavailable" : ""}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label>
+            Date
+            <input
+              type="date"
+              value={date}
+              min={getTodayString()}
+              onChange={(e) => setDate(e.target.value)}
+            />
+          </label>
+
+          <label>
+            Time slot
+            <select value={timeSlot} onChange={(e) => setTimeSlot(e.target.value)}>
+              <option value="">-- Select a time --</option>
+              {TIME_SLOTS.map((slot) => (
+                <option key={slot} value={slot}>
+                  {slot}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <fieldset className="visit-type">
+            <legend>Visit type</legend>
+            {VISIT_TYPES.map((type) => (
+              <label key={type} className="radio-label">
+                <input
+                  type="radio"
+                  name="visitType"
+                  value={type}
+                  checked={visitType === type}
+                  onChange={(e) => setVisitType(e.target.value)}
+                />
+                {type === "video" ? "Video (20% off)" : "In-person"}
+              </label>
             ))}
-          </select>
-        </label>
+          </fieldset>
 
-        <label>
-          Date
-          <input
-            type="date"
-            value={date}
-            min={getTodayString()}
-            onChange={(e) => setDate(e.target.value)}
-          />
-        </label>
+          <p className="payable-fee">
+            Estimated fee: <strong>₹{estimatedFee}</strong>
+          </p>
 
-        <label>
-          Time slot
-          <select value={timeSlot} onChange={(e) => setTimeSlot(e.target.value)}>
-            <option value="">-- Select a time --</option>
-            {TIME_SLOTS.map((slot) => (
-              <option key={slot} value={slot}>
-                {slot}
-              </option>
-            ))}
-          </select>
-        </label>
+          <button type="submit" className="primary-button" disabled={submitting}>
+            {submitting ? "Booking…" : "Book Appointment"}
+          </button>
 
-        <fieldset className="visit-type">
-          <legend>Visit type</legend>
-          {VISIT_TYPES.map((type) => (
-            <label key={type} className="radio-label">
-              <input
-                type="radio"
-                name="visitType"
-                value={type}
-                checked={visitType === type}
-                onChange={(e) => setVisitType(e.target.value)}
-              />
-              {type === "video" ? "Video (20% off)" : "In-person"}
-            </label>
-          ))}
-        </fieldset>
+          {submitError && <p className="alert-box error">{submitError}</p>}
 
-        <p className="payable-fee">
-          Payable fee: <strong>₹{payableFee}</strong>
-        </p>
-
-        <button type="submit" className="primary-button">
-          Book Appointment
-        </button>
-
-        {message && <p className="form-message">{message}</p>}
-      </form>
+          {bookedResult && (
+            <div className="alert-box success">
+              <strong>Appointment booked!</strong> Reference:{" "}
+              <code>{bookedResult.appointmentNo}</code> —{" "}
+              {bookedResult.doctorId?.name || selectedDoctor?.name} on{" "}
+              {bookedResult.timeSlot} ({bookedResult.visitType}), Fee: ₹
+              {bookedResult.fee}.
+            </div>
+          )}
+        </form>
+      )}
     </section>
   );
 }

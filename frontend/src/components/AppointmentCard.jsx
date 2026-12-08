@@ -14,14 +14,17 @@ const statusColors = {
 // It does not fetch data or change state itself; the parent decides what
 // happens on cancel through the onCancel prop.
 function AppointmentCard({
+  appointmentId,
   appointmentNo,
   doctorName,
+  specialization,
   date,
   timeSlot,
   visitType,
   status,
   fee,
   onCancel,
+  cancelling,
 }) {
   return (
     <article className="appointment-card">
@@ -42,6 +45,7 @@ function AppointmentCard({
       </div>
 
       <h3 className="doctor-name">{doctorName}</h3>
+      {specialization && <p className="doctor-specialization">{specialization}</p>}
 
       <dl className="appointment-details">
         <dt>Date</dt>
@@ -56,8 +60,12 @@ function AppointmentCard({
 
       {/* (c) Cancel button only while the appointment is still booked */}
       {status === "booked" && (
-        <button className="cancel-button" onClick={() => onCancel(appointmentNo)}>
-          Cancel
+        <button
+          className="cancel-button"
+          disabled={cancelling}
+          onClick={() => onCancel(appointmentId, appointmentNo)}
+        >
+          {cancelling ? "Cancelling…" : "Cancel"}
         </button>
       )}
     </article>
