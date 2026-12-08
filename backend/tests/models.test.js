@@ -119,6 +119,12 @@ test("Appointment: both compound indexes exist in MongoDB", async () => {
   assert.ok(indexes.includes(JSON.stringify({ patientId: 1, date: -1 })));
 });
 
+test("Models: MongoDB collection names match User, Doctor, Appointment", () => {
+  assert.strictEqual(User.collection.name, "User");
+  assert.strictEqual(Doctor.collection.name, "Doctor");
+  assert.strictEqual(Appointment.collection.name, "Appointment");
+});
+
 // ---------------- errorHandler mapping of real database errors ----------------
 
 async function errorResponseFor(createError) {

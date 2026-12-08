@@ -50,7 +50,7 @@ const appointmentSchema = new mongoose.Schema(
       default: "booked",
     },
   },
-  { timestamps: true }
+  { timestamps: true, collection: "Appointment" }
 );
 
 // Compound indexes

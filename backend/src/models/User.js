@@ -31,7 +31,7 @@ const userSchema = new mongoose.Schema(
       default: "patient",
     },
   },
-  { timestamps: true } // adds createdAt and updatedAt
+  { timestamps: true, collection: "User" } // adds createdAt and updatedAt; exact collection name
 );
 
 module.exports = mongoose.model("User", userSchema);

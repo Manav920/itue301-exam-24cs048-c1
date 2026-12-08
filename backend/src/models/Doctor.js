@@ -23,7 +23,7 @@ const doctorSchema = new mongoose.Schema(
       default: true,
     },
   },
-  { timestamps: true }
+  { timestamps: true, collection: "Doctor" }
 );
 
 module.exports = mongoose.model("Doctor", doctorSchema);
