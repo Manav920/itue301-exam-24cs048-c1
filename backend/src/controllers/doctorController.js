@@ -1,12 +1,28 @@
 const Doctor = require("../models/Doctor");
 const User = require("../models/User");
+const {
+  cache,
+  DOCTORS_CACHE_KEY,
+  DOCTORS_CACHE_TTL,
+} = require("../config/cache");
 
 // GET /api/v1/doctors  (public)
-// Lists all doctors with their consultation fees.
-// (Caching with node-cache is added in Task 5.)
+// Lists all doctors with their consultation fees, cached for 60 seconds.
 async function getDoctors(req, res) {
-  const doctors = await Doctor.find().sort({ name: 1 });
+  const cachedDoctors = cache.get(DOCTORS_CACHE_KEY);
+  if (cachedDoctors) {
+    res.set("X-Cache", "HIT");
+    return res.status(200).json({
+      success: true,
+      count: cachedDoctors.length,
+      data: cachedDoctors,
+    });
+  }
 
+  const doctors = await Doctor.find().sort({ name: 1 }).lean();
+  cache.set(DOCTORS_CACHE_KEY, doctors, DOCTORS_CACHE_TTL);
+
+  res.set("X-Cache", "MISS");
   res.status(200).json({
     success: true,
     count: doctors.length,
@@ -39,6 +55,9 @@ async function toggleAvailability(req, res) {
 
   doctor.isAvailable = !doctor.isAvailable;
   await doctor.save();
+
+  // Invalidate cached doctor list only after DB save succeeds.
+  cache.del(DOCTORS_CACHE_KEY);
 
   res.status(200).json({
     success: true,
