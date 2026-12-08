@@ -5,6 +5,7 @@ const validateAppointment = require("../middleware/validateAppointment");
 const {
   createAppointment,
   getMyAppointments,
+  getDoctorAppointments,
   cancelAppointment,
   updateAppointmentStatus,
 } = require("../controllers/appointmentController");
@@ -19,6 +20,9 @@ router.post("/", authorize("patient"), validateAppointment, createAppointment);
 
 // Patient's own list.
 router.get("/my", authorize("patient"), getMyAppointments);
+
+// Doctor's assigned appointments list.
+router.get("/doctor", authorize("doctor"), getDoctorAppointments);
 
 // Owner only: the ownership check is inside the controller (403 for others).
 router.patch("/:id/cancel", cancelAppointment);

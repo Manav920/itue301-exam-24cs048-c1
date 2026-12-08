@@ -1,4 +1,5 @@
 const Doctor = require("../models/Doctor");
+const User = require("../models/User");
 
 // GET /api/v1/doctors  (public)
 // Lists all doctors with their consultation fees.
@@ -22,6 +23,18 @@ async function toggleAvailability(req, res) {
 
   if (!doctor) {
     return res.status(404).json({ success: false, message: "Doctor not found" });
+  }
+
+  // Enforce ownership when the logged-in doctor account maps to a Doctor profile.
+  const doctorUser = await User.findById(req.user.id);
+  if (doctorUser) {
+    const ownedDoctor = await Doctor.findOne({ name: doctorUser.name });
+    if (ownedDoctor && ownedDoctor._id.toString() !== doctor._id.toString()) {
+      return res.status(403).json({
+        success: false,
+        message: "You can only update your own availability",
+      });
+    }
   }
 
   doctor.isAvailable = !doctor.isAvailable;

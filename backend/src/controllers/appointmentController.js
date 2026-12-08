@@ -1,13 +1,15 @@
 const Appointment = require("../models/Appointment");
 const Doctor = require("../models/Doctor");
+const User = require("../models/User");
 const {
   calculateFee,
   generateAppointmentNo,
   getNextStatus,
 } = require("../services/appointmentService");
 
-// Doctor fields to include when returning appointments.
+// Doctor and patient fields to include when returning appointments.
 const DOCTOR_FIELDS = "name specialization";
+const PATIENT_FIELDS = "name email phone";
 
 // POST /api/v1/appointments  (patient only)
 // The body was already checked by validateAppointment, and req.body.date
@@ -76,6 +78,34 @@ async function getMyAppointments(req, res) {
   });
 }
 
+// GET /api/v1/appointments/doctor  (doctor only)
+// Returns only appointments assigned to the logged-in doctor.
+async function getDoctorAppointments(req, res) {
+  const doctorUser = await User.findById(req.user.id);
+  const doctor = doctorUser ? await Doctor.findOne({ name: doctorUser.name }) : null;
+
+  if (!doctor) {
+    return res.status(200).json({
+      success: true,
+      count: 0,
+      doctor: null,
+      data: [],
+    });
+  }
+
+  const appointments = await Appointment.find({ doctorId: doctor._id })
+    .sort({ date: -1, timeSlot: -1 })
+    .populate("patientId", PATIENT_FIELDS)
+    .populate("doctorId", DOCTOR_FIELDS);
+
+  res.status(200).json({
+    success: true,
+    count: appointments.length,
+    doctor,
+    data: appointments,
+  });
+}
+
 // PATCH /api/v1/appointments/:id/cancel  (owner only)
 async function cancelAppointment(req, res) {
   const appointment = await Appointment.findById(req.params.id); // bad id -> CastError -> 400
@@ -125,6 +155,18 @@ async function updateAppointmentStatus(req, res) {
     return res.status(404).json({ success: false, message: "Appointment not found" });
   }
 
+  // Enforce doctor ownership when the logged-in doctor account maps to a Doctor profile.
+  const doctorUser = await User.findById(req.user.id);
+  if (doctorUser) {
+    const ownedDoctor = await Doctor.findOne({ name: doctorUser.name });
+    if (ownedDoctor && ownedDoctor._id.toString() !== appointment.doctorId.toString()) {
+      return res.status(403).json({
+        success: false,
+        message: "You can only update appointments assigned to you",
+      });
+    }
+  }
+
   const nextStatus = getNextStatus(appointment.status);
 
   if (!nextStatus) {
@@ -143,6 +185,7 @@ async function updateAppointmentStatus(req, res) {
 
   appointment.status = nextStatus;
   await appointment.save();
+  await appointment.populate("patientId", PATIENT_FIELDS);
   await appointment.populate("doctorId", DOCTOR_FIELDS);
 
   res.status(200).json({
@@ -155,6 +198,7 @@ async function updateAppointmentStatus(req, res) {
 module.exports = {
   createAppointment,
   getMyAppointments,
+  getDoctorAppointments,
   cancelAppointment,
   updateAppointmentStatus,
 };
