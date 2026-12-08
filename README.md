@@ -219,5 +219,50 @@ hypermedia links (HATEOAS), which Level 3 would require.
 
 ### Automated tests
 
-`npm test` runs 61 tests against the real Express app and a separate local MongoDB test
-database (`tests/api.test.js`, `tests/models.test.js`, `tests/middleware.test.js`).
+`npm test` runs 70 tests against the real Express app and a separate local MongoDB test
+database (`tests/api.test.js`, `tests/models.test.js`, `tests/middleware.test.js`, `tests/e2e.test.js`, `tests/task5.test.js`).
+
+## Task 5 – Caching, Event-Driven Processing and Scaling
+
+### 1. `node-cache` for `GET /api/v1/doctors`
+
+- **Implementation:** A shared `NodeCache` instance lives in `backend/src/config/cache.js` with cache key `doctors:all` and a **60-second TTL**.
+- **Cache HIT / MISS:** `GET /api/v1/doctors` checks `cache.get("doctors:all")` first. On a **HIT**, it returns the cached array immediately with header `X-Cache: HIT` without querying MongoDB. On a **MISS**, it queries MongoDB (`Doctor.find().sort({ name: 1 }).lean()`), stores the result for 60 seconds, and returns header `X-Cache: MISS`.
+- **Invalidation:** `PATCH /api/v1/doctors/:id` calls `cache.del("doctors:all")` only after `doctor.save()` succeeds, ensuring the next `GET /api/v1/doctors` returns `X-Cache: MISS` with the updated availability.
+
+### 2. Measured Cache Performance
+
+Measured locally against the Express server (`requestLogger` server-side response times) and MongoDB:
+
+| Request | Cache | Response Time |
+|---|---|---|
+| 1 | MISS | 23.21 ms |
+| 2 (after `PATCH` invalidation) | MISS | 4.03 ms |
+| 3 (after `PATCH` invalidation) | MISS | 4.20 ms |
+| 4 | HIT | 2.35 ms |
+| 5 | HIT | 1.21 ms |
+| 6 | HIT | 2.79 ms |
+
+- **Average MISS** = `(23.21 + 4.03 + 4.20) / 3` = **10.48 ms**
+- **Average HIT** = `(2.35 + 1.21 + 2.79) / 3` = **2.12 ms**
+- **Interpretation:** Cache hits are ~5x faster on average than cache misses because serving `doctors:all` from in-memory `node-cache` eliminates MongoDB query and network round-trip overhead.
+
+### 3. Event-Driven Background Processing (`EventEmitter`)
+
+- **Event Class:** `backend/src/events/appointmentEvents.js` exports one shared `AppointmentEventEmitter` instance extending Node's `EventEmitter`.
+- **Listener:** `backend/src/listeners/reminderListener.js` registers a single `"appointment-booked"` listener at server startup (`backend/src/server.js`) with `try/catch` and an `"error"` listener so background failures never crash the server. It logs `[REMINDER] start`, simulates an SMS delay (`setTimeout` 2000 ms), and logs `[REMINDER] done`.
+- **Non-Blocking Controller:** After saving and populating the appointment in `POST /api/v1/appointments`, the controller emits `"appointment-booked"` (`appointmentNo`, `doctorName`, `date`, `timeSlot`) without `await` and immediately returns `201 Created`.
+
+Actual console evidence from a live booking request:
+
+```text
+[REMINDER] start - 2026-12-08T09:58:44.519Z - MS1796723924497603
+[POST] [/api/v1/appointments] [201] [87.48 ms]
+[REMINDER] done - 2026-12-08T09:58:46.526Z - MS1796723924497603 (Dr. Asha Mehta, 2026-12-28, 12:00)
+```
+
+The HTTP `201` response completed in `87.48 ms`, while the background reminder finished ~2 seconds later (`2007 ms` after start).
+
+### 4. Scaling Analysis (3 Backend Instances Behind a Load Balancer)
+
+With three instances behind a load balancer, keeping state inside each Node process breaks stateless service design: `node-cache` creates isolated per-instance caches so `PATCH /doctors/:id` on instance 1 leaves stale `doctors:all` data on instances 2 and 3, an in-process `EventEmitter` cannot share or retry jobs across instances and loses pending 2-second reminders if an instance restarts, and a simple MongoDB `findOne` slot-clash check has a check-then-insert race condition when two patients book the same slot on different instances simultaneously. To keep all three instances truly stateless, replace `node-cache` with a shared distributed cache such as **Redis** (so all instances read and invalidate one cache), replace `EventEmitter` with a durable **message broker/queue** (such as Redis + BullMQ, RabbitMQ, or SQS) processed by background workers, and enforce slot uniqueness atomically at the **database level** using a MongoDB unique partial compound index on `{ doctorId: 1, date: 1, timeSlot: 1 }` (`partialFilterExpression: { status: { $ne: "cancelled" } }`) so concurrent double-bookings fail with `E11000` (`409 Conflict`).
