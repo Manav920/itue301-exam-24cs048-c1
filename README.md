@@ -140,3 +140,84 @@ Compound indexes on `Appointment`: `{ doctorId: 1, date: 1, timeSlot: 1 }` (slot
 | Mongoose `CastError` | 400 | `{ "success": false, "message": "Invalid value for _id: not-an-id" }` |
 
 These responses come from real MongoDB errors in `backend/tests/models.test.js`.
+
+## Task 3 – REST API (`/api/v1`)
+
+| # | Method | Endpoint | Access | Description |
+|---|---|---|---|---|
+| 1 | POST | `/api/v1/auth/register` | Public | Register a patient (bcrypt hash; role is always `patient`) |
+| 2 | POST | `/api/v1/auth/login` | Public | Verify credentials; returns JWT `{ id, role }`, expires in 1 h |
+| 3 | GET | `/api/v1/doctors` | Public | List doctors with consultation fees |
+| 4 | PATCH | `/api/v1/doctors/:id` | Doctor | Toggle `isAvailable` |
+| 5 | POST | `/api/v1/appointments` | Patient | Book an appointment (409 on slot clash, fee calculated by server) |
+| 6 | GET | `/api/v1/appointments/my` | Patient | Own appointments, newest date first, doctor name + specialization populated |
+| 7 | PATCH | `/api/v1/appointments/:id/cancel` | Owner only | Cancel own `booked` appointment (403 for others, 400 if not booked) |
+| 8 | PATCH | `/api/v1/appointments/:id/status` | Doctor | Move one step forward: booked → checked-in → in-consultation → completed |
+
+Protected routes need the header `Authorization: Bearer <token>`.
+Status codes used: 200, 201, 400, 401, 403, 404, 409, 500.
+
+**Doctor login:** the public register endpoint only creates patients. To create a doctor
+account, register normally and then change the role in MongoDB (Compass or mongosh):
+
+```js
+db.users.updateOne({ email: "doctor@example.com" }, { $set: { role: "doctor" } })
+```
+
+### Example requests and responses
+
+Book a video appointment (the `fee` sent by the client is ignored; 80% of ₹799 = ₹639):
+
+```http
+POST /api/v1/appointments
+Authorization: Bearer <patient token>
+Content-Type: application/json
+
+{ "doctorId": "6b17c90587b516a9a062210a", "date": "2026-12-15", "timeSlot": "09:30", "visitType": "video", "fee": 1 }
+```
+
+```json
+201 Created
+{ "success": true, "message": "Appointment booked",
+  "data": { "appointmentNo": "MS1796721106685391", "doctorId": { "_id": "6b17c90587b516a9a062210a", "name": "Dr. Neha Patel", "specialization": "Dermatologist" },
+            "date": "2026-12-15T00:00:00.000Z", "timeSlot": "09:30", "visitType": "video", "fee": 639, "status": "booked" } }
+```
+
+Same doctor, date and slot again:
+
+```json
+409 Conflict
+{ "success": false, "message": "This time slot (09:30) is already booked for this doctor" }
+```
+
+Login with a wrong password:
+
+```json
+401 Unauthorized
+{ "success": false, "message": "Invalid email or password" }
+```
+
+Skipping a status (booked → completed):
+
+```json
+400 Bad Request
+{ "success": false, "message": "Invalid status transition: booked -> completed. Next allowed status is checked-in" }
+```
+
+Another patient trying to cancel:
+
+```json
+403 Forbidden
+{ "success": false, "message": "You can only cancel your own appointments" }
+```
+
+### Richardson Maturity Model
+
+**Level 2.** The API uses resource-based URIs (`/doctors`, `/appointments/:id`), proper HTTP verbs
+(GET/POST/PATCH) and meaningful status codes (201, 400, 401, 403, 404, 409); it does not return
+hypermedia links (HATEOAS), which Level 3 would require.
+
+### Automated tests
+
+`npm test` runs 61 tests against the real Express app and a separate local MongoDB test
+database (`tests/api.test.js`, `tests/models.test.js`, `tests/middleware.test.js`).
