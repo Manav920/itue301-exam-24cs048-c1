@@ -28,4 +28,23 @@ ITUE301 Advanced Web Development Frameworks – Practical Exam, Set B
 
 ## Setup
 
-_Run steps, MongoDB setup and the measurement tables will be added as each task is completed._
+### Backend
+
+```bash
+cd backend
+npm install
+cp .env.example .env      # then fill in the values
+npm run dev               # development (nodemon), or: npm start
+```
+
+Health check: `GET http://localhost:5000/api/health`
+
+### Frontend
+
+```bash
+cd frontend
+npm install
+npm run dev               # opens on http://localhost:5173
+```
+
+_MongoDB setup and the measurement tables will be added as each task is completed._
