@@ -1,5 +1,6 @@
 import { Routes, Route, Navigate } from "react-router-dom";
 import MainLayout from "./components/MainLayout";
+import ProtectedRoute from "./components/ProtectedRoute";
 import LoginPage from "./pages/LoginPage";
 import BookAppointmentPage from "./pages/BookAppointmentPage";
 import MyAppointmentsPage from "./pages/MyAppointmentsPage";
@@ -9,14 +10,17 @@ import DoctorPanel from "./pages/DoctorPanel";
 function App() {
   return (
     <Routes>
-      {/* Login page is shown on its own, without the navigation bar */}
+      {/* Public: login page is shown on its own, without the navigation bar */}
       <Route path="/" element={<LoginPage />} />
 
-      {/* These pages share MainLayout (navigation bar + content area) */}
-      <Route element={<MainLayout />}>
-        <Route path="/book" element={<BookAppointmentPage />} />
-        <Route path="/my-appointments" element={<MyAppointmentsPage />} />
-        <Route path="/doctor" element={<DoctorPanel />} />
+      {/* Protected: only logged-in users can open these pages */}
+      <Route element={<ProtectedRoute />}>
+        {/* These pages share MainLayout (navigation bar + content area) */}
+        <Route element={<MainLayout />}>
+          <Route path="/book" element={<BookAppointmentPage />} />
+          <Route path="/my-appointments" element={<MyAppointmentsPage />} />
+          <Route path="/doctor" element={<DoctorPanel />} />
+        </Route>
       </Route>
 
       {/* Any unknown URL redirects to the login page */}

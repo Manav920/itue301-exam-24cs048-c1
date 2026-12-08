@@ -15,3 +15,18 @@ body {
   margin: 0 auto;
   padding: 24px 16px;
 }
+
+/* Temporary test-login box on the login page (removed with the temp login) */
+.temp-login {
+  margin-top: 24px;
+  padding: 16px;
+  border: 2px dashed #f59e0b;
+  border-radius: 8px;
+  background-color: #fffbeb;
+}
+
+.temp-login button {
+  margin-right: 8px;
+  padding: 8px 14px;
+  cursor: pointer;
+}
