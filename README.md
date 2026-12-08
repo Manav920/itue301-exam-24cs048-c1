@@ -28,18 +28,40 @@ ITUE301 Advanced Web Development Frameworks – Practical Exam, Set B
 
 ## Setup
 
+### MongoDB
+
+Install and start MongoDB Community Server locally (default port 27017), or create a free
+MongoDB Atlas cluster and copy its connection string. The database `medislot` and its
+collections (`users`, `doctors`, `appointments`) are created automatically on first use.
+
+### Environment variables (`backend/.env`)
+
+Copy `backend/.env.example` to `backend/.env` and fill in:
+
+| Variable | Example | Purpose |
+|---|---|---|
+| `PORT` | `5000` | Port the API listens on |
+| `MONGO_URI` | `mongodb://127.0.0.1:27017/medislot` | MongoDB connection string |
+| `JWT_SECRET` | a long random string | Secret used to sign and verify JWTs |
+
+`.env` is ignored by Git and must never be committed.
+
 ### Backend
 
 ```bash
 cd backend
 npm install
 cp .env.example .env      # then fill in the values
+npm run seed              # insert sample doctors (safe to run again, no duplicates)
 npm run dev               # development (nodemon), or: npm start
 ```
 
 Health check: `GET http://localhost:5000/api/health`
 
-Run the middleware tests (Node's built-in test runner): `npm test`
+Run the automated tests (Node's built-in test runner, needs MongoDB running): `npm test`
+
+The seed script adds four doctors (one with `isAvailable: false`). It matches doctors by name
+and only inserts missing ones, so running it again creates no duplicates.
 
 ### Frontend
 
@@ -49,7 +71,7 @@ npm install
 npm run dev               # opens on http://localhost:5173
 ```
 
-_MongoDB setup and the remaining measurement tables will be added as each task is completed._
+_The remaining measurement tables will be added as each task is completed._
 
 ## Task 2 – Lazy loading and bundle size
 
@@ -95,3 +117,26 @@ Example log output:
 [GET] [/api/health] [200] [6.64 ms]
 [GET] [/api/v1/nothing] [404] [1.05 ms]
 ```
+
+## Task 4 – MongoDB schemas and validation
+
+Three collections, defined in `backend/src/models/` (all with `{ timestamps: true }`):
+
+| Model | Key rules |
+|---|---|
+| `User` | `name` required · `email` required, unique, lowercase · `password` required, `select: false` · `phone` 10 digits · `role` enum patient/doctor/admin, default patient |
+| `Doctor` | `name`, `specialization` required · `consultationFee` required, min 100, max 5000 · `isAvailable` default true |
+| `Appointment` | `appointmentNo` required, unique · `patientId` → User · `doctorId` → Doctor · `date` (UTC midnight) · `timeSlot` enum of 8 slots · `visitType` in-person/video, default in-person · `fee` min 0 · `status` enum, default booked |
+
+Compound indexes on `Appointment`: `{ doctorId: 1, date: 1, timeSlot: 1 }` (slot-clash check) and
+`{ patientId: 1, date: -1 }` ("my appointments", newest first).
+
+### Database error mapping (`backend/src/middleware/errorHandler.js`)
+
+| Error | HTTP status | Example response |
+|---|---|---|
+| Mongoose `ValidationError` | 400 | `{ "success": false, "message": "Validation failed: Consultation fee must be at least 100", "errors": ["Consultation fee must be at least 100"] }` |
+| MongoDB duplicate key (`code 11000`) | 409 | `{ "success": false, "message": "Duplicate value: email already exists" }` |
+| Mongoose `CastError` | 400 | `{ "success": false, "message": "Invalid value for _id: not-an-id" }` |
+
+These responses come from real MongoDB errors in `backend/tests/models.test.js`.
