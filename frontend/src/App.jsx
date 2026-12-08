@@ -17,9 +17,20 @@ function App() {
       <Route element={<ProtectedRoute />}>
         {/* These pages share MainLayout (navigation bar + content area) */}
         <Route element={<MainLayout />}>
-          <Route path="/book" element={<BookAppointmentPage />} />
-          <Route path="/my-appointments" element={<MyAppointmentsPage />} />
-          <Route path="/doctor" element={<DoctorPanel />} />
+          {/* Patient pages (admin may also view them); doctors go to their panel */}
+          <Route
+            element={<ProtectedRoute allowedRoles={["patient", "admin"]} redirectTo="/doctor" />}
+          >
+            <Route path="/book" element={<BookAppointmentPage />} />
+            <Route path="/my-appointments" element={<MyAppointmentsPage />} />
+          </Route>
+
+          {/* Doctor page: any other role is sent to /my-appointments */}
+          <Route
+            element={<ProtectedRoute allowedRoles={["doctor"]} redirectTo="/my-appointments" />}
+          >
+            <Route path="/doctor" element={<DoctorPanel />} />
+          </Route>
         </Route>
       </Route>
 

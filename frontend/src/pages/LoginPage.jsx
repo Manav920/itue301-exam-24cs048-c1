@@ -1,5 +1,6 @@
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { getHomePath } from "../utils/getHomePath";
 
 // ---------------------------------------------------------------------------
 // TEMPORARY FRONTEND-ONLY LOGIN (for testing the auth architecture only).
@@ -18,11 +19,11 @@ function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  // Page the user tried to open before being sent here (set by ProtectedRoute).
-  const redirectTo = location.state?.from || "/book";
-
   function handleTempLogin(user) {
     login(user, TEMP_TOKEN);
+    // Go to the page the user tried to open (saved by ProtectedRoute),
+    // otherwise to the home page for their role.
+    const redirectTo = location.state?.from || getHomePath(user.role);
     navigate(redirectTo, { replace: true });
   }
 

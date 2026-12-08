@@ -1,0 +1,66 @@
+.booking-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 480px;
+  padding: 20px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background-color: #ffffff;
+}
+
+.booking-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-weight: 500;
+}
+
+.booking-form select,
+.booking-form input[type="date"] {
+  padding: 8px 10px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font-size: 1rem;
+}
+
+.visit-type {
+  display: flex;
+  gap: 16px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+}
+
+.booking-form .radio-label {
+  flex-direction: row;
+  align-items: center;
+  font-weight: 400;
+}
+
+.payable-fee {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.primary-button {
+  padding: 10px 16px;
+  border: none;
+  border-radius: 6px;
+  background-color: #0f766e;
+  color: #ffffff;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.primary-button:hover {
+  background-color: #115e59;
+}
+
+.form-message {
+  margin: 0;
+  padding: 10px;
+  border-radius: 6px;
+  background-color: #f0fdfa;
+  color: #134e4a;
+}

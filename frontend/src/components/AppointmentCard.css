@@ -1,0 +1,77 @@
+.appointment-card {
+  padding: 16px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background-color: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+
+.appointment-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.appointment-no {
+  font-family: monospace;
+  font-size: 0.85rem;
+  color: #6b7280;
+}
+
+.appointment-tags {
+  display: flex;
+  gap: 6px;
+}
+
+.status-pill,
+.video-tag {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #ffffff;
+  text-transform: capitalize;
+}
+
+.video-tag {
+  background-color: #7c3aed;
+  text-transform: none;
+}
+
+.doctor-name {
+  margin: 12px 0 8px;
+  font-size: 1.1rem;
+}
+
+.appointment-details {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  margin: 0;
+}
+
+.appointment-details dt {
+  color: #6b7280;
+}
+
+.appointment-details dd {
+  margin: 0;
+  font-weight: 500;
+}
+
+.cancel-button {
+  margin-top: 12px;
+  padding: 8px 14px;
+  border: 1px solid #dc2626;
+  border-radius: 6px;
+  background-color: #ffffff;
+  color: #dc2626;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cancel-button:hover {
+  background-color: #fef2f2;
+}
